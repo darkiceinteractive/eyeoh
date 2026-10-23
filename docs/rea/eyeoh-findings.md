@@ -267,3 +267,90 @@ Baseline recorded on the base commit: the three camera test classes ran 21 tests
 4. Decide whether to also filter the menu camera list on `isSuspended` (4.6).
 5. Default for mirroring is `true` (a mirror feels natural for a framing check). Confirm.
 6. Telemetry stays at six events. If Matt wants shortcut-usage stats, `TELEMETRY.md` and `Diagnostics.Event` would need a deliberate change; not included.
+
+## Build result
+
+Status: **done, with AC18 to AC20 awaiting Matt** (they need a camera and an interactive session). Build tool output tail: `docs/rea/eyeoh-build-log.txt`. Everything below was run in this worktree on Swift 6.4 (arm64).
+
+### Commits (rea/eyeoh, on top of the findings commit)
+
+1. `feat(camera): add explicit preview mirroring, preset planner and preview settings`
+2. `feat(camera): harden preview capture lifecycle and recover from camera events`
+3. `feat(camera): toggle the preview with a global shortcut from an AppKit-owned window`
+4. `docs: describe the camera preview shortcut and recovery behaviour`
+
+### Files changed
+
+Added (Sources/EyeOh): `CameraPreviewSettings.swift`, `CameraPreviewWindowController.swift` (controller, `PreviewWindowHosting`, real `AppKitPreviewWindowHost`), `PreviewMirroring.swift`, `PreviewPresetPlanner.swift`, `PreviewCaptureEngine.swift` (session logic behind `PreviewSessionAdapting`/`PreviewCaptureDevice` test seams, plus the real AVFoundation adapters), `FramingGuideOverlay.swift`.
+
+Changed: `CameraPreviewController.swift` (events, pause, mirroring, device watch), `CameraPreviewView.swift` (store states and methods, header toggles, Escape, mirrored layer view, guide overlay), `HotkeyPreferences.swift` (new last case), `ShortcutCoordinator.swift`, `EyeOhApp.swift` (the SwiftUI `Window` scene is gone; the controller is created in `init()`), `EyeOhMenuView.swift` (row calls `show()` and shows the bound shortcut), `EyeOhSettingsView.swift` (Camera preview section: keep in front, close when it loses focus), `AppWindowPresenter.swift` (`present(_:)` made internal), `README.md`, `CHANGELOG.md`, `APP_REVIEW_NOTES.md`.
+
+Tests added (Tests/EyeOhTests): `PreviewMirroringTests`, `PreviewPresetPlannerTests`, `CameraPreviewSettingsTests`, `CameraPreviewLifecycleTests` (engine, store and test doubles), `CameraPreviewWindowControllerTests` (window controller, shortcut action, framing guide). Full suite: 150 tests, 1 skipped (the existing hardware test, `EYEOH_RUN_HARDWARE_TESTS` unset), 0 failures. `TELEMETRY.md`, `Package.swift`, `Config/` and `Scripts/` are untouched.
+
+### Acceptance criteria
+
+All unit evidence is from `swift test` (full suite 150 tests, 0 failures) unless stated.
+
+| AC | Result | Evidence |
+|---|---|---|
+| AC1 | PASS | `CameraPreviewShortcutTests` (3): last case of `allCases`, existing IDs unchanged, title, unset by default, persists and clears, duplicate of another action rejected. Appearing in the Shortcuts list is by code reading only: `ShortcutsSettingsView` iterates `HotkeyAction.allCases`; the screen was not opened. |
+| AC2 | PASS | `testToggleOnHiddenWindowShowsItAndStartsPreviewOnce`, `testToggleOnVisibleWindowHidesItAndStopsOnce` (fake `PreviewWindowHosting`). |
+| AC3 | PASS (Escape key binding unverified) | `testEveryClosePathStopsCaptureExactlyOnce` covers shortcut, `hide()` (used by Done and Escape) and the red button, each with exactly one `stop()` and state not `connecting`/`previewing`. `testLateStartCompletionAfterStopIsIgnored` and the unchanged existing generation-counter tests pass. That the hidden `.cancelAction` button actually receives Escape needs a real window: NOT VERIFIED (see AC18). Menu row when already open only brings the window forward (`testShowWhileAlreadyVisibleOnlyBringsItForward`), it does not close it. |
+| AC4 | PASS | `testStartingSameCameraTwiceDoesNotReconfigureOrRestart` (empty call log on the second start) and `testStartingSameCameraWhileStoppedOnlyRestartsTheSession`. |
+| AC5 | PASS | `testSwitchingCameraSwapsInputsInsideOneConfigurationBlock` (begin, detach, attach, preset, commit) and `testFailedSwitchRestoresPreviousInputAndStopsCapture` (begin, detach, attach b, reattach a, commit, stopRunning). |
+| AC6 | PASS | `PreviewPresetPlannerTests` (3), including nothing supported returns `.low` and never asking above 1080p. |
+| AC7 | PASS | `PreviewMirroringTests` (4): call order `automatic=false` then `mirrored=value`; unsupported and nil connection touch nothing and return `false`. |
+| AC8 | PASS (view wiring unverified) | `CameraPreviewSettingsTests` (defaults, persistence in a throwaway suite, change callback) and `testMirrorToggleForwardsWithoutRestartingTheSession` (store forwards to `setMirrored`, no start or stop). The SwiftUI `onChange` that connects the header toggle to the store is not unit tested. |
+| AC9 | PASS | `testRuntimeErrorFailsWithMessageAndStopsCapture`, `testInterruptionShowsMessageThenResumesWhenItEnds`, `testDisconnectOfActiveCameraFailsAndStopsCapture`, `testEventsForAnotherCameraAreIgnored`, `testRetryRestartsAfterAFailure`. |
+| AC10 | PASS | `testSuspendedCameraShowsDistinctStateAndResumesAutomatically`, `testSuspendedCameraIsNotOpened` (engine never calls `beginConfiguration` or `startRunning`), `testCameraSuspendedMidPreviewPausesCaptureWithoutReleasingIt`. |
+| AC11 | PASS | Store: `testHidingStopsCaptureAndShowingRestartsWhenAuthorized`, `testWakeNeverPromptsForPermission`, `testCameraPickerChangeWhilePausedDoesNotStartCapture`. Window: `testCoveringTheWindowStopsCaptureAndUncoveringRestartsIt`, `testSleepStopsCaptureAndWakeRestartsIt` (a private `NotificationCenter` stands in for `NSWorkspace`). Real occlusion, minimise and sleep events were not produced. |
+| AC12 | PASS | `testShortcutOpenNeverPromptsAndMapsEachPermissionState` (four statuses, zero `requestAccess` calls). Existing `CameraPreviewStoreTests`, `CameraDeviceStoreTests` and `CameraPersistenceTests` pass with their assertions unchanged. The mock inside `CameraPreviewStoreTests.swift` needed signature updates only (new protocol shape, see deviations). |
+| AC13 | PASS | `testKeepInFrontMapsToFloatingLevelAndBack`, `testSavedKeepInFrontIsAppliedWhenShown`, `testLosingFocusClosesOnlyWhenEnabled`, and `testRealWindowHostUsesFloatingLevelAndFrameAutosave` (a real, never-shown `NSWindow`: level round-trips, autosave name `EyeOhCameraPreview`). Both settings default off. |
+| AC14 | PASS | `testTelemetryVocabularyIsUnchanged` (6 events). `git diff 957157d HEAD -- TELEMETRY.md Package.swift Config Scripts` is empty. |
+| AC15 | PASS | `swift test`: 150 tests, 1 skipped, 0 failures. `shellcheck Scripts/*.sh run-menubar.sh stop-menubar.sh`: exit 0. No hardware tests added. |
+| AC16 | PASS | README (one sentence), CHANGELOG (Unreleased > Added, three bullets), APP_REVIEW_NOTES (one clause). Wording keeps "nothing is recorded". |
+| AC17 | PASS (stretch, built) | `FramingGuideTests` (4): aspect-fit rect, degenerate input, thirds plus centre marks inside the rect. Off by default and persisted (`CameraPreviewSettingsTests`). The accessibility label is set in code; no screen reader was run. |
+| AC18 | NOT VERIFIED | Needs a real camera, an interactive camera permission grant and the app launched. GUI launch is not approved for this stage. |
+| AC19 | NOT VERIFIED | Same reason; also needs a USB camera. |
+| AC20 | NOT VERIFIED | Same reason; needs hot-unplug and a closed lid. |
+
+Other checks: `swift build -c release` compiles (log). `./Scripts/package_app.sh` does **not** complete on this Mac (see follow-ups), so no `.app` bundle was produced and nothing was launched.
+
+### Deviations from the spec (all deliberate)
+
+- `CameraPreviewControlling` also gained `pause()`. It stops capture but keeps watching the camera, so a camera suspended by a closed lid can report that it came back. `stop()` still fully releases the camera and the watch.
+- When a start or switch fails (`cannotConnect`, `suspended`, `unavailable`), the engine stops a session that was still running the previous camera, after restoring the previous input. The spec said to leave the session as it was, but the window shows an error then, and a lit camera indicator behind an error is a privacy surprise.
+- `CameraPreviewStore.stop()` now resets `state` to `permissionRequired` (the idle state) so AC3's "no longer connecting or previewing" holds. `present()` recomputes it on the next show.
+- Mirroring is applied in two places that both call `PreviewMirroring.apply`: the preview layer's own connection (on creation and whenever the setting changes) and any video connections on the session (via `setMirrored`). Whether `session.connections` includes the preview layer connection was not checked; the layer path is the one that matters.
+- Keep in front and close when unfocused live in Settings > General (Camera preview section). The header carries only the mirror and framing guide toggles.
+- Close on losing focus is skipped while the store is in `permissionRequired`, so the system camera prompt cannot close the window mid-request.
+- The guide's aspect ratio comes from the selected camera's `activeFormat` dimensions, falling back to 16:9.
+- Escape closes via a hidden `.cancelAction` button, because Done already owns Return.
+
+### How Matt can try it
+
+Automated, from the worktree:
+
+```bash
+cd /Users/mattcrombie/Dev/Projects/rea-work/eyeoh
+swift build
+swift test
+swift test --filter "CameraPreview|PreviewCaptureEngine|PreviewMirroring|PreviewPresetPlanner|FramingGuide|Hotkey"
+shellcheck Scripts/*.sh run-menubar.sh stop-menubar.sh
+```
+
+Interactive (AC18 to AC20): `./run-menubar.sh` builds a bundle through `Scripts/package_app.sh`. On this Mac's Swift 6.4 that script fails at the `cp` step (follow-up 1), so use whichever toolchain your main checkout builds with, or fix the script first. Then:
+
+1. Settings > Shortcuts: set "Show / hide camera preview" (for example ⌃⌥P). Grant camera access from the "Allow Preview" button the first time.
+2. Press the shortcut: live video shows. Press it again: it closes and the camera indicator should clear within about a second. Repeat 20 times.
+3. Toggle the mirror button in the header with the built-in and a USB camera. Try the framing guide button.
+4. Settings > General > Camera preview: try Keep in front and Close when it loses focus. Press Escape and Done.
+5. Unplug a USB camera, then close the lid with an external display, during a preview. Cover the window with a full-screen app and confirm the indicator clears.
+
+### Follow-ups
+
+1. `Scripts/package_app.sh` copies from `.build/channels/source/<arch>-apple-macosx/<config>/EyeOh`, but Swift 6.4 here builds to `.build/channels/source/out/Products/<Config>/EyeOh`. A fix would be to ask `swift build --show-bin-path`. Not changed here (out of scope), but it blocks `./run-menubar.sh`, `make run` and packaging on this toolchain.
+2. Rebase caveat from section 5 still stands: Matt's uncommitted `EyeOhMenuView.swift` scroll-height change is not in this branch. This branch edits the same file (the preview row, `menuRowLabel` and two new properties), so expect a small conflict if he commits first.
+3. Decide on filtering the menu camera list by `isSuspended` (4.6), the mirror default (on), and whether to keep the framing guide.
+4. `testRealWindowHostUsesFloatingLevelAndFrameAutosave` creates an `NSWindow` (never shown). It passed here; a headless CI runner without a window server may need it skipped.
+5. Start latency, indicator timing and the real default mirroring of each camera type are still unmeasured. The 1080p cap is a design choice, not a measured speed-up.

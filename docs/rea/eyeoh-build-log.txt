@@ -1,0 +1,97 @@
+# EyeOh camera preview build log (2026-10-23 17:46, swift-driver version: 1.168.6 Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1))
+
+$ swift build
+Building for debugging...
+[Using on-disk description]
+[1 / 4]
+Build complete! (0.79 sec.)
+
+$ swift build -c release  (compile check only)
+[112 / 114] EyeOh-product
+[113 / 114] EyeOh-product
+Build complete! (18.26 sec.)
+
+$ swift test --filter "CameraPreview|CameraDeviceStore|CameraPersistence|Hotkey|PreviewMirroring|PreviewPresetPlanner|PreviewCaptureEngine|FramingGuide"
+Test Suite 'CameraDeviceStoreTests' passed at 2026-10-23 17:46:44.880.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'CameraPersistenceTests' passed at 2026-10-23 17:46:44.893.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.012 (0.013) seconds
+Test Suite 'CameraPreviewLifecycleTests' passed at 2026-10-23 17:46:44.902.
+	 Executed 21 tests, with 0 failures (0 unexpected) in 0.007 (0.009) seconds
+Test Suite 'CameraPreviewSettingsTests' passed at 2026-10-23 17:46:44.906.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
+Test Suite 'CameraPreviewShortcutTests' passed at 2026-10-23 17:46:44.909.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'CameraPreviewStoreTests' passed at 2026-10-23 17:46:44.909.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'CameraPreviewWindowControllerTests' passed at 2026-10-23 17:46:45.048.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.137 (0.138) seconds
+Test Suite 'FramingGuideTests' passed at 2026-10-23 17:46:45.048.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'HotkeyTests' passed at 2026-10-23 17:46:45.056.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.006 (0.007) seconds
+Test Suite 'PreviewCaptureEngineTests' passed at 2026-10-23 17:46:45.058.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'PreviewMirroringTests' passed at 2026-10-23 17:46:45.058.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'PreviewPresetPlannerTests' passed at 2026-10-23 17:46:45.059.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 94 tests, with 0 failures (0 unexpected) in 0.176 (0.183) seconds
+	 Executed 94 tests, with 0 failures (0 unexpected) in 0.176 (0.184) seconds
+
+$ swift test  (full suite)
+Test Suite 'AppPreferencesTests' passed at 2026-10-23 17:46:46.251.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.012 (0.013) seconds
+/Users/mattcrombie/Dev/Projects/rea-work/eyeoh/Tests/EyeOhTests/AudioDeviceStoreTests.swift:280: -[EyeOhTests.AudioDeviceStoreTests testCoreAudioCanReadAndReapplyCurrentDefault] : Test skipped - Set EYEOH_RUN_HARDWARE_TESTS=1 to run the state-changing hardware test.
+Test Case '-[EyeOhTests.AudioDeviceStoreTests testCoreAudioCanReadAndReapplyCurrentDefault]' skipped (0.001 seconds).
+Test Suite 'AudioDeviceStoreTests' passed at 2026-10-23 17:46:46.263.
+	 Executed 9 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.011 (0.012) seconds
+Test Suite 'CameraDeviceStoreTests' passed at 2026-10-23 17:46:46.265.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'CameraPersistenceTests' passed at 2026-10-23 17:46:46.279.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.012 (0.014) seconds
+Test Suite 'CameraPreviewLifecycleTests' passed at 2026-10-23 17:46:46.298.
+	 Executed 21 tests, with 0 failures (0 unexpected) in 0.015 (0.019) seconds
+Test Suite 'CameraPreviewSettingsTests' passed at 2026-10-23 17:46:46.303.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+Test Suite 'CameraPreviewShortcutTests' passed at 2026-10-23 17:46:46.308.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+Test Suite 'CameraPreviewStoreTests' passed at 2026-10-23 17:46:46.309.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'CameraPreviewWindowControllerTests' passed at 2026-10-23 17:46:46.507.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.197 (0.198) seconds
+Test Suite 'DevicePriorityResolverTests' passed at 2026-10-23 17:46:46.509.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'FramingGuideTests' passed at 2026-10-23 17:46:46.509.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'HotkeyTests' passed at 2026-10-23 17:46:46.521.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.010 (0.011) seconds
+Test Suite 'MicMuteControllerTests' passed at 2026-10-23 17:46:46.524.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'PreviewCaptureEngineTests' passed at 2026-10-23 17:46:46.526.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'PreviewMirroringTests' passed at 2026-10-23 17:46:46.527.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'PreviewPresetPlannerTests' passed at 2026-10-23 17:46:46.528.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'PriorityLockStoreTests' passed at 2026-10-23 17:46:46.555.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.026 (0.028) seconds
+Test Suite 'ReassertBackoffTests' passed at 2026-10-23 17:46:46.556.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'RememberedBluetoothDevicesTests' passed at 2026-10-23 17:46:46.561.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'SoftwareUpdateControllerTests' passed at 2026-10-23 17:46:46.561.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+	 Executed 150 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.305 (0.323) seconds
+	 Executed 150 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.305 (0.324) seconds
+✔ Test run with 4 tests in 1 suite passed after 0.002 seconds.
+
+$ shellcheck Scripts/*.sh run-menubar.sh stop-menubar.sh
+exit=0
+
+$ ./Scripts/check_release_metadata.sh
+Release metadata matches version 0.4.1.
+
+$ ./Scripts/package_app.sh   (fails; neither the script nor Package.swift is changed in this branch)
+cp: .build/channels/source/arm64-apple-macosx/release/EyeOh: No such file or directory
+(Swift 6.4 builds to .build/channels/source/out/Products/Release, the script expects the older arch-triple layout)
