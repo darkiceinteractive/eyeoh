@@ -212,17 +212,29 @@ final class CameraPreviewStore {
 }
 
 struct CameraPreviewWindow: View {
-    @Environment(\.dismissWindow) private var dismissWindow
-
     let cameraStore: CameraDeviceStore
-    @State private var previewStore = CameraPreviewStore()
+    let previewStore: CameraPreviewStore
+    @Bindable var settings: CameraPreviewSettings
+    let onClose: () -> Void
 
     var body: some View {
         VStack(spacing: 16) {
-            HStack {
+            HStack(spacing: 10) {
                 Text("Camera Preview")
                     .font(.title2.weight(.semibold))
                 Spacer()
+                Toggle(isOn: $settings.mirrorsPreview) {
+                    Image(systemName: "flip.horizontal")
+                }
+                .toggleStyle(.button)
+                .help("Mirror the preview")
+                .accessibilityLabel("Mirror preview")
+                Toggle(isOn: $settings.showsFramingGuide) {
+                    Image(systemName: "squareshape.split.3x3")
+                }
+                .toggleStyle(.button)
+                .help("Show framing guide")
+                .accessibilityLabel("Show framing guide")
                 cameraPicker
                     .frame(maxWidth: 280)
             }
@@ -237,23 +249,24 @@ struct CameraPreviewWindow: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("Done") {
-                    dismissWindow(id: "camera-preview")
-                }
-                .keyboardShortcut(.defaultAction)
+                Button("Done", action: onClose)
+                    .keyboardShortcut(.defaultAction)
             }
         }
         .padding(20)
         .frame(minWidth: 560, minHeight: 430)
-        .onAppear {
-            cameraStore.refresh()
-            previewStore.present(cameraID: cameraStore.selectedCameraID)
-        }
-        .onDisappear {
-            previewStore.stop()
+        .background {
+            // Escape closes the window. A second button is needed because Done already owns Return.
+            Button("Close", action: onClose)
+                .keyboardShortcut(.cancelAction)
+                .opacity(0)
+                .accessibilityHidden(true)
         }
         .onChange(of: cameraStore.selectedCameraID) { _, cameraID in
             previewStore.prepare(cameraID: cameraID)
+        }
+        .onChange(of: settings.mirrorsPreview) { _, mirrored in
+            previewStore.setMirrored(mirrored)
         }
     }
 
@@ -310,8 +323,16 @@ struct CameraPreviewWindow: View {
                     .foregroundStyle(.white)
             }
         case .previewing:
-            CameraPreviewLayerView(session: previewStore.controller.session)
-                .accessibilityLabel(
+            CameraPreviewLayerView(
+                session: previewStore.controller.session,
+                mirrored: settings.mirrorsPreview
+            )
+            .overlay {
+                if settings.showsFramingGuide {
+                    FramingGuideOverlay(aspectRatio: cameraAspectRatio)
+                }
+            }
+            .accessibilityLabel(
                     "Live preview from \(cameraStore.selectedCamera?.name ?? "the selected camera")"
                 )
         case .interrupted:
@@ -343,6 +364,16 @@ struct CameraPreviewWindow: View {
                 }
             )
         }
+    }
+
+    /// The selected camera's picture shape, so the guide lines sit on the video and not on the black bars.
+    private var cameraAspectRatio: CGFloat {
+        guard let id = cameraStore.selectedCameraID,
+              let device = AVCaptureDevice(uniqueID: id)
+        else { return FramingGuide.defaultAspectRatio }
+        let size = device.activeFormat.formatDescription.dimensions
+        guard size.width > 0, size.height > 0 else { return FramingGuide.defaultAspectRatio }
+        return CGFloat(size.width) / CGFloat(size.height)
     }
 
     private var permissionView: some View {
@@ -393,13 +424,17 @@ struct CameraPreviewWindow: View {
 
 private struct CameraPreviewLayerView: NSViewRepresentable {
     let session: AVCaptureSession
+    let mirrored: Bool
 
     func makeNSView(context: Context) -> PreviewLayerView {
-        PreviewLayerView(session: session)
+        let view = PreviewLayerView(session: session)
+        view.applyMirroring(mirrored)
+        return view
     }
 
     func updateNSView(_ nsView: PreviewLayerView, context: Context) {
         nsView.previewLayer.session = session
+        nsView.applyMirroring(mirrored)
     }
 }
 
@@ -418,5 +453,10 @@ private final class PreviewLayerView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The layer's connection only exists once the session has an input, so this is a no-op until then.
+    func applyMirroring(_ mirrored: Bool) {
+        PreviewMirroring.apply(mirrored, to: previewLayer.connection)
     }
 }

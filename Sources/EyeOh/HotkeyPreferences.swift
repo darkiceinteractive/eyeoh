@@ -8,6 +8,8 @@ enum HotkeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
     case nextInput
     case nextOutput
     case openMenu
+    // Append new cases only: HotkeyCenter uses the index in allCases as the Carbon hot-key ID.
+    case toggleCameraPreview
 
     var id: String { rawValue }
 
@@ -17,6 +19,7 @@ enum HotkeyAction: String, CaseIterable, Codable, Identifiable, Sendable {
         case .nextInput: "Switch to next input"
         case .nextOutput: "Switch to next output"
         case .openMenu: "Open EyeOh menu"
+        case .toggleCameraPreview: "Show / hide camera preview"
         }
     }
 

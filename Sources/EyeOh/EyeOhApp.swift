@@ -13,6 +13,7 @@ struct EyeOhApp: App {
     @State private var hotkeyPreferences: HotkeyPreferences
     @State private var hotkeyCenter: HotkeyCenter
     @State private var shortcutCoordinator: ShortcutCoordinator
+    @State private var cameraPreview: CameraPreviewWindowController
 
     init() {
         let store = AudioDeviceStore(controller: CoreAudioClient())
@@ -29,7 +30,10 @@ struct EyeOhApp: App {
         store.globalMuteSource = { micMute.isGlobalMuteActive }
         let hotkeyPreferences = HotkeyPreferences()
         let hotkeyCenter = HotkeyCenter(preferences: hotkeyPreferences)
-        let coordinator = ShortcutCoordinator(store: store, micMute: micMute)
+        let cameraStore = CameraDeviceStore(controller: AVCameraClient(), persistence: CameraPersistence())
+        cameraStore.startMonitoring()
+        let cameraPreview = CameraPreviewWindowController(cameraStore: cameraStore)
+        let coordinator = ShortcutCoordinator(store: store, micMute: micMute, cameraPreview: cameraPreview)
         hotkeyCenter.onAction = { coordinator.handle($0) }
         hotkeyCenter.start()
         NotificationCenter.default.addObserver(
@@ -44,9 +48,8 @@ struct EyeOhApp: App {
         _hotkeyCenter = State(initialValue: hotkeyCenter)
         _shortcutCoordinator = State(initialValue: coordinator)
         _store = State(initialValue: store)
-        let cameraStore = CameraDeviceStore(controller: AVCameraClient(), persistence: CameraPersistence())
-        cameraStore.startMonitoring()
         _cameraStore = State(initialValue: cameraStore)
+        _cameraPreview = State(initialValue: cameraPreview)
         _preferences = State(initialValue: preferences)
         _launchAtLogin = State(initialValue: LaunchAtLoginController())
         _softwareUpdater = State(initialValue: SoftwareUpdateController())
@@ -59,7 +62,9 @@ struct EyeOhApp: App {
                 cameraStore: cameraStore,
                 preferences: preferences,
                 softwareUpdater: softwareUpdater,
-                micMute: micMute
+                micMute: micMute,
+                hotkeyPreferences: hotkeyPreferences,
+                cameraPreview: cameraPreview
             )
         } label: {
             HStack(spacing: 3) {
@@ -77,12 +82,6 @@ struct EyeOhApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Window("Camera Preview", id: "camera-preview") {
-            CameraPreviewWindow(cameraStore: cameraStore)
-        }
-        .defaultSize(width: 680, height: 500)
-        .windowResizability(.contentMinSize)
-
         Settings {
             EyeOhSettingsView(
                 store: store,
@@ -91,7 +90,8 @@ struct EyeOhApp: App {
                 launchAtLogin: launchAtLogin,
                 softwareUpdater: softwareUpdater,
                 hotkeyPreferences: hotkeyPreferences,
-                hotkeyCenter: hotkeyCenter
+                hotkeyCenter: hotkeyCenter,
+                cameraPreviewSettings: cameraPreview.settings
             )
         }
         .defaultSize(width: 620, height: 540)

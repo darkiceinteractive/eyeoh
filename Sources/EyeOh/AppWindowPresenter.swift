@@ -31,7 +31,7 @@ enum AppWindowPresenter {
         }
     }
 
-    private static func present(_ window: NSWindow) {
+    static func present(_ window: NSWindow) {
         var collectionBehavior = window.collectionBehavior
         collectionBehavior.insert(.moveToActiveSpace)
         window.collectionBehavior = collectionBehavior

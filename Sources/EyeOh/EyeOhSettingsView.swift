@@ -9,6 +9,7 @@ struct EyeOhSettingsView: View {
     let softwareUpdater: SoftwareUpdateController
     let hotkeyPreferences: HotkeyPreferences
     let hotkeyCenter: HotkeyCenter
+    let cameraPreviewSettings: CameraPreviewSettings
 
     var body: some View {
         TabView {
@@ -17,7 +18,8 @@ struct EyeOhSettingsView: View {
                 cameraStore: cameraStore,
                 preferences: preferences,
                 launchAtLogin: launchAtLogin,
-                softwareUpdater: softwareUpdater
+                softwareUpdater: softwareUpdater,
+                cameraPreviewSettings: cameraPreviewSettings
             )
             .tabItem { Label("General", systemImage: "gearshape") }
 
@@ -46,6 +48,7 @@ private struct GeneralSettingsView: View {
     @Bindable var preferences: AppPreferences
     @Bindable var launchAtLogin: LaunchAtLoginController
     @Bindable var softwareUpdater: SoftwareUpdateController
+    @Bindable var cameraPreviewSettings: CameraPreviewSettings
     @State private var confirmsClearingBluetoothDevices = false
 
     var body: some View {
@@ -140,6 +143,15 @@ private struct GeneralSettingsView: View {
                 Text("Camera")
             } footer: {
                 Text("Restores your chosen camera after a restart, wake, or when an iPhone camera appears. Apps that choose their own camera, such as Zoom or Teams, still override this.")
+            }
+
+            Section {
+                Toggle("Keep preview window in front", isOn: $cameraPreviewSettings.keepsWindowInFront)
+                Toggle("Close preview when it loses focus", isOn: $cameraPreviewSettings.closesWhenUnfocused)
+            } header: {
+                Text("Camera preview")
+            } footer: {
+                Text("Set a shortcut under Shortcuts to show and hide the preview from any app. The camera runs only while the preview is open, and nothing is recorded.")
             }
 
             Section {

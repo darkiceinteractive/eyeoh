@@ -5,11 +5,13 @@ import SwiftUI
 final class ShortcutCoordinator {
     private let store: AudioDeviceStore
     private let micMute: MicMuteController
+    private let cameraPreview: CameraPreviewWindowController
     private let hud = HUDPresenter()
 
-    init(store: AudioDeviceStore, micMute: MicMuteController) {
+    init(store: AudioDeviceStore, micMute: MicMuteController, cameraPreview: CameraPreviewWindowController) {
         self.store = store
         self.micMute = micMute
+        self.cameraPreview = cameraPreview
     }
 
     func handle(_ action: HotkeyAction) {
@@ -39,6 +41,8 @@ final class ShortcutCoordinator {
             hud.show(symbol: "speaker.wave.2.fill", text: next.name)
         case .openMenu:
             MenuBarItemOpener.open()
+        case .toggleCameraPreview:
+            cameraPreview.toggle()
         }
     }
 }

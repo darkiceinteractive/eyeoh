@@ -4,13 +4,14 @@ import SwiftUI
 struct EyeOhMenuView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.openSettings) private var openSettings
-    @Environment(\.openWindow) private var openWindow
 
     let store: AudioDeviceStore
     let cameraStore: CameraDeviceStore
     let preferences: AppPreferences
     let softwareUpdater: SoftwareUpdateController
     let micMute: MicMuteController
+    let hotkeyPreferences: HotkeyPreferences
+    let cameraPreview: CameraPreviewWindowController
 
     var body: some View {
         VStack(spacing: 0) {
@@ -65,10 +66,13 @@ struct EyeOhMenuView: View {
 
                         Button {
                             Diagnostics.record(.previewOpened)
-                            openWindow(id: "camera-preview")
-                            AppWindowPresenter.bringToFront(title: "Camera Preview")
+                            cameraPreview.show()
                         } label: {
-                            menuRowLabel("Preview preferred camera…", systemImage: "play.rectangle")
+                            menuRowLabel(
+                                "Preview preferred camera…",
+                                systemImage: "play.rectangle",
+                                shortcut: hotkeyPreferences.binding(for: .toggleCameraPreview)?.displayString
+                            )
                         }
                         .buttonStyle(.plain)
                         .disabled(cameraStore.selectedCamera == nil)
@@ -369,7 +373,8 @@ struct EyeOhMenuView: View {
         _ title: String,
         systemImage: String,
         selected: Bool = false,
-        secondary: Bool = false
+        secondary: Bool = false,
+        shortcut: String? = nil
     ) -> some View {
         HStack(spacing: 9) {
             Image(systemName: systemImage)
@@ -380,6 +385,11 @@ struct EyeOhMenuView: View {
                 .foregroundStyle(secondary ? .secondary : .primary)
                 .lineLimit(1)
             Spacer(minLength: 0)
+            if let shortcut {
+                Text(shortcut)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 7)
