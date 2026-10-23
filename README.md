@@ -22,7 +22,7 @@ EyeOh changes the macOS **system default input**. An app such as Teams or Zoom c
 
 Bluetooth reconnect shortcuts are local and explicit. EyeOh remembers only a Bluetooth device that has already appeared as a Core Audio input or output, stores its identifier on this Mac, and asks macOS to reconnect only when you click its disconnected row. It does not scan for arbitrary accessories, pair new devices, or auto-connect at launch.
 
-Camera selection sets macOS's **user-preferred camera**. Apps that follow Apple's system camera preference can adopt it; an app with its own pinned camera can still override it. Camera permission is requested only when you open the preview window. An eligible nearby iPhone appears automatically through Continuity Camera and does not require a separate EyeOh phone app.
+Camera selection sets macOS's **user-preferred camera**. Apps that follow Apple's system camera preference can adopt it; an app with its own pinned camera can still override it. Camera permission is requested only when you open the preview window. You can also set a global shortcut under Settings > Shortcuts to show and hide the preview from any app; the camera runs only while the preview is open and nothing is recorded. An eligible nearby iPhone appears automatically through Continuity Camera and does not require a separate EyeOh phone app.
 
 ## Build and run
 

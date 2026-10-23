@@ -10,6 +10,9 @@ All notable changes will be recorded here. The project follows semantic versioni
 - Global Mute Microphone control in the menu, with a muted indicator in the menu bar. Mute only undoes its own changes.
 - Optional global keyboard shortcuts (Settings > Shortcuts) to mute the mic, cycle input or output, and open the menu.
 - Keep my camera selected: EyeOh restores your chosen camera after restart, wake, or when an iPhone camera appears. Apps with their own camera setting, such as Zoom and Teams, still override this.
+- Camera preview shortcut: set one under Settings > Shortcuts to show and hide the live preview from any app. Press it again to close it. Nothing is recorded, and the camera runs only while the preview is open.
+- Camera preview mirror toggle (on by default) so a built-in and a USB camera look the same, plus optional keep in front, close when it loses focus and a rule-of-thirds framing guide.
+- Camera preview now shows a specific message and recovers when a camera is unplugged, interrupted by another app, or unavailable because the lid is closed or a privacy shutter is shut. Capture stops when the preview is covered, minimised or the Mac sleeps.
 - Menu warns when the active input is muted or at zero volume, with a one-click fix.
 
 ### Fixed
