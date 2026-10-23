@@ -28,6 +28,8 @@ final class CameraPreviewStore {
         case restricted
         case connecting
         case previewing
+        case interrupted
+        case suspended
         case failed
     }
 
@@ -37,6 +39,9 @@ final class CameraPreviewStore {
     private(set) var state: State = .permissionRequired
     private(set) var errorMessage: String?
     private var isVisible = false
+    /// True while the window is open but capture is held off (covered, minimised or the Mac is asleep).
+    private var isPaused = false
+    private var activeCameraID: String?
     private var lifecycleGeneration = 0
 
     init(
@@ -45,17 +50,22 @@ final class CameraPreviewStore {
     ) {
         self.controller = controller
         self.authorization = authorization
+        controller.onEvent = { [weak self] event in
+            Task { @MainActor in self?.handle(event) }
+        }
     }
 
     func present(cameraID: String?) {
         isVisible = true
+        isPaused = false
         prepare(cameraID: cameraID)
     }
 
     func prepare(cameraID: String?) {
-        guard isVisible else { return }
+        guard isVisible, !isPaused else { return }
         guard let cameraID else {
             invalidateCapture()
+            activeCameraID = nil
             state = .failed
             errorMessage = "No camera is available to preview."
             return
@@ -83,6 +93,10 @@ final class CameraPreviewStore {
         }
     }
 
+    func retry(cameraID: String?) {
+        prepare(cameraID: cameraID)
+    }
+
     func requestAccess(cameraID: String?) {
         guard let cameraID else { return }
         lifecycleGeneration += 1
@@ -100,7 +114,72 @@ final class CameraPreviewStore {
 
     func stop() {
         isVisible = false
+        isPaused = false
+        activeCameraID = nil
         invalidateCapture()
+        state = .permissionRequired
+        errorMessage = nil
+    }
+
+    func setMirrored(_ mirrored: Bool) {
+        controller.setMirrored(mirrored)
+    }
+
+    /// Called when the open window is covered, minimised or the Mac sleeps (`false`) and when it
+    /// is back on screen (`true`). Never prompts for permission: resuming only restarts capture
+    /// when access is already granted.
+    func setVisible(_ visible: Bool, cameraID: String?) {
+        guard isVisible else { return }
+        if visible {
+            guard isPaused else { return }
+            isPaused = false
+            prepare(cameraID: cameraID)
+        } else {
+            guard !isPaused else { return }
+            isPaused = true
+            invalidateCapture()
+            if state == .previewing || state == .connecting {
+                state = .connecting
+            }
+        }
+    }
+
+    func handle(_ event: CameraPreviewEvent) {
+        guard isVisible, !isPaused, let activeCameraID else { return }
+        switch event {
+        case .interrupted:
+            guard state == .previewing || state == .connecting else { return }
+            lifecycleGeneration += 1
+            state = .interrupted
+            errorMessage = "The camera is being used by another app or was interrupted. The preview resumes automatically."
+        case .interruptionEnded:
+            guard state == .interrupted else { return }
+            start(cameraID: activeCameraID)
+        case .runtimeError(let message):
+            failAndStopCapture("The camera stopped working: \(message)")
+        case .deviceDisconnected(let id):
+            guard id == activeCameraID else { return }
+            failAndStopCapture("That camera was disconnected.")
+        case .deviceSuspended(let id):
+            guard id == activeCameraID else { return }
+            lifecycleGeneration += 1
+            controller.pause()
+            show(.suspended)
+        case .deviceResumed(let id):
+            guard id == activeCameraID, state == .suspended else { return }
+            start(cameraID: id)
+        }
+    }
+
+    private func failAndStopCapture(_ message: String) {
+        invalidateCapture()
+        state = .failed
+        errorMessage = message
+    }
+
+    private func show(_ failure: CameraPreviewFailure) {
+        errorMessage = failure.message
+        state = failure == .suspended ? .suspended : .failed
     }
 
     private func invalidateCapture() {
@@ -109,20 +188,21 @@ final class CameraPreviewStore {
     }
 
     private func start(cameraID: String) {
-        guard isVisible else { return }
+        guard isVisible, !isPaused else { return }
         lifecycleGeneration += 1
         let generation = lifecycleGeneration
+        activeCameraID = cameraID
         state = .connecting
         errorMessage = nil
-        controller.start(cameraID: cameraID) { [weak self] errorMessage in
+        controller.start(cameraID: cameraID) { [weak self] failure in
             Task { @MainActor in
                 guard let self,
                       self.isVisible,
+                      !self.isPaused,
                       generation == self.lifecycleGeneration
                 else { return }
-                if let errorMessage {
-                    self.errorMessage = errorMessage
-                    self.state = .failed
+                if let failure {
+                    self.show(failure)
                 } else {
                     self.state = .previewing
                 }
@@ -234,6 +314,24 @@ struct CameraPreviewWindow: View {
                 .accessibilityLabel(
                     "Live preview from \(cameraStore.selectedCamera?.name ?? "the selected camera")"
                 )
+        case .interrupted:
+            statusView(
+                title: "Camera interrupted",
+                message: previewStore.errorMessage ?? "The preview resumes automatically.",
+                systemImage: "pause.circle",
+                actionTitle: nil,
+                action: nil
+            )
+        case .suspended:
+            statusView(
+                title: "Camera unavailable",
+                message: previewStore.errorMessage ?? "The preview resumes when the camera is available.",
+                systemImage: "video.slash",
+                actionTitle: "Try Again",
+                action: {
+                    previewStore.retry(cameraID: cameraStore.selectedCameraID)
+                }
+            )
         case .failed:
             statusView(
                 title: "Couldn’t start this camera",
@@ -241,7 +339,7 @@ struct CameraPreviewWindow: View {
                 systemImage: "exclamationmark.triangle",
                 actionTitle: "Try Again",
                 action: {
-                    previewStore.prepare(cameraID: cameraStore.selectedCameraID)
+                    previewStore.retry(cameraID: cameraStore.selectedCameraID)
                 }
             )
         }

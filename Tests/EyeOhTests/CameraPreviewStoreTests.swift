@@ -43,13 +43,14 @@ private final class MockPreviewController: CameraPreviewControlling, @unchecked 
     private let completesImmediately: Bool
     private(set) var startCount = 0
     private(set) var stopCount = 0
-    private var startCompletion: (@Sendable (String?) -> Void)?
+    private var startCompletion: (@Sendable (CameraPreviewFailure?) -> Void)?
+    var onEvent: (@Sendable (CameraPreviewEvent) -> Void)?
 
     init(completesImmediately: Bool = true) {
         self.completesImmediately = completesImmediately
     }
 
-    func start(cameraID: String, completion: @escaping @Sendable (String?) -> Void) {
+    func start(cameraID: String, completion: @escaping @Sendable (CameraPreviewFailure?) -> Void) {
         startCount += 1
         if completesImmediately {
             completion(nil)
@@ -61,6 +62,10 @@ private final class MockPreviewController: CameraPreviewControlling, @unchecked 
     func stop() {
         stopCount += 1
     }
+
+    func pause() {}
+
+    func setMirrored(_ mirrored: Bool) {}
 
     func completeStart() {
         startCompletion?(nil)
